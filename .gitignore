@@ -1,0 +1,10 @@
+# Output files
+output/
+
+# Environment
+.env
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
