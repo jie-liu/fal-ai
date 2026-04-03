@@ -1,93 +1,145 @@
-# fai-ai
+# fal.ai Virtual Try-On Evaluation
 
-fai ai evaluation codes
+Validate fal.ai's AI-powered virtual try-on APIs for SHEIN product imagery. Generates try-on images and runway videos from flat product photos + studio model photos.
 
-## Getting started
+**DCP**: [USAI-39](https://dcp.sheincorp.cn/jira/browse/USAI-39)
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
-
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
-
-## Add your files
-
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/ee/gitlab-basics/add-file.html#add-a-file-using-the-command-line) or push an existing Git repository with the following command:
+## Pipeline
 
 ```
-cd existing_repo
-git remote add origin http://gitlab.sheincorp.cn/us-ai-ce/fai-ai.git
-git branch -M main
-git push -uf origin main
+images/product/ (garment)     images/studio/ (model)
+        │                            │
+        └────────────┬───────────────┘
+                     │  upload via fal_client
+                     ▼
+          ┌─────────────────────┐
+          │  IDM-VTON / CATVTon │  → try-on image (JPG)
+          └──────────┬──────────┘
+                     │  (optional)
+                     ▼
+          ┌─────────────────────┐
+          │  Kling v2.1 Video   │  → runway video (MP4)
+          └─────────────────────┘
 ```
 
-## Integrate with your tools
+## Models
 
-- [ ] [Set up project integrations](http://gitlab.sheincorp.cn/us-ai-ce/fai-ai/-/settings/integrations)
+| Model | ID | Use Case |
+|-------|----|----------|
+| IDM-VTON | `fal-ai/idm-vton` | Image try-on with garment text description |
+| CATVTon | `fal-ai/cat-vton` | Image try-on with explicit cloth-type control |
+| Kling v2.1 | `fal-ai/kling-video/v2.1/standard/image-to-video` | VTON image → runway video |
 
-## Collaborate with your team
+## Quick Start
 
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Set auto-merge](https://docs.gitlab.com/ee/user/project/merge_requests/merge_when_pipeline_succeeds.html)
+```bash
+# 1. Install dependencies
+pip install -r requirements.txt
 
-## Test and Deploy
+# 2. Create .env in project root (NOT committed)
+echo "FAL_KEY=your_fal_api_key" > .env
 
-Use the built-in continuous integration in GitLab.
+# 3. Single image try-on
+python src/main.py single --model front_1.jpg --product 1.jpg
 
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/index.html)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
+# 4. Batch try-on (8 models × 8 products = 64 combinations)
+python src/main.py batch --strategy idm
 
-***
+# 5. Generate video from a try-on result
+python src/main.py video --image output/front_1_x_1.jpg
 
-# Editing this README
+# 6. Full pipeline (batch try-on + video generation)
+python src/main.py full
+```
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+## CLI Reference
 
-## Suggestions for a good README
+### `single` — Single image try-on
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+```bash
+python src/main.py single --model <studio_file> --product <product_file> [options]
+```
 
-## Name
-Choose a self-explaining name for your project.
+| Flag | Default | Description |
+|------|---------|-------------|
+| `--model` | *(required)* | Model image filename in `images/studio/` |
+| `--product` | *(required)* | Product image filename in `images/product/` |
+| `--strategy` | `idm` | VTON model: `idm` or `catvton` |
+| `--cloth-type` | `upper` | Cloth type for CATVTon |
+| `--description` | auto | Garment description for IDM-VTON (overrides config) |
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+### `batch` — Batch try-on (all combinations)
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+```bash
+python src/main.py batch [--strategy idm|catvton] [--cloth-type upper]
+```
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+Runs all 64 (8×8) model×product combinations. Failures are logged and skipped.
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+### `video` — Generate runway video
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+```bash
+python src/main.py video --image <path_or_url> [--duration 5|10] [--prompt "..."]
+```
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+### `full` — Full pipeline
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+```bash
+python src/main.py full [--strategy idm] [--duration 5]
+```
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+Runs batch try-on, then generates videos for all successful results.
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+## Project Structure
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+```
+fal/
+├── src/
+│   ├── config.py               # Global config: paths, model IDs, defaults, product descriptions
+│   ├── main.py                 # CLI entry-point (single / batch / video / full)
+│   ├── api/
+│   │   ├── fal_client.py       # Auth verification helper
+│   │   ├── virtual_tryon.py    # IDM-VTON & CATVTon wrappers + batch_tryon()
+│   │   └── video_generator.py  # Kling v2.1 wrapper + batch_generate_video()
+│   └── utils/
+│       └── image_utils.py      # upload_image(), download_image(), list_images()
+├── images/
+│   ├── product/                # 8 flat-lay garment images (1.jpg–8.jpg)
+│   └── studio/                 # 8 model images (front/back/side/complex ×2)
+├── output/                     # Generated images & videos (git-ignored)
+├── docs/                       # Requirement docs, resources
+├── requirements.txt
+└── .env                        # FAL_KEY (git-ignored, create manually)
+```
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+## Input Data
 
-## License
-For open source projects, say how it is licensed.
+- **Product images** (`images/product/`): 8 JPEG flat-lay garment shots (1.jpg–8.jpg), with SHEIN watermark
+- **Studio images** (`images/studio/`): 8 JPEG model photos — `front_1`, `front_2`, `back_1`, `back_2`, `side_1`, `side_2`, `complex_1`, `complex_2`
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+## Tech Stack
+
+- Python 3.10+
+- `fal-client` — fal.ai inference SDK
+- `Pillow` — image validation
+- `requests` — HTTP downloads
+- `python-dotenv` — `.env` loading
+
+## Acceptance Criteria
+
+| Dimension | Criterion |
+|-----------|-----------|
+| Functional | `python src/main.py single` completes without error and produces a valid JPG |
+| Batch coverage | All 64 IDM-VTON combinations execute; success rate ≥ 90% |
+| Image quality | ≥ 70% of generated images rated "acceptable" in manual review |
+| Video generation | At least 8 Kling videos generated successfully |
+| Latency | Single IDM-VTON ≤ 60s; single Kling 5s video ≤ 120s |
+| Code quality | All `src/` modules importable; no hard-coded API keys |
+
+## References
+
+- [fal.ai Documentation](https://fal.ai/docs/documentation)
+- [IDM-VTON Model](https://fal.ai/models/fal-ai/idm-vton)
+- [CATVTon Model](https://fal.ai/models/fal-ai/cat-vton)
+- [Kling v2.1 Image-to-Video](https://fal.ai/models/fal-ai/kling-video/v2.1/standard/image-to-video)
+- [Full Requirement Doc (SDoc)](https://sdoc.sheingroup.net/docs/3312575783405105152)
