@@ -3,6 +3,7 @@
 Validate fal.ai's AI-powered virtual try-on APIs for SHEIN product imagery. Generates try-on images and runway videos from flat product photos + studio model photos.
 
 **DCP**: [USAI-39](https://dcp.sheincorp.cn/jira/browse/USAI-39)
+**GitLab**: [us-ai-ce/fal-ai](https://gitlab.sheincorp.cn/us-ai-ce/fal-ai)
 
 ## Pipeline
 
@@ -93,7 +94,7 @@ Runs batch try-on, then generates videos for all successful results.
 ## Project Structure
 
 ```
-fal/
+fal-ai/
 ├── src/
 │   ├── config.py               # Global config: paths, model IDs, defaults, product descriptions
 │   ├── main.py                 # CLI entry-point (single / batch / video / full)
