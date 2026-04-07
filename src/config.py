@@ -2,9 +2,11 @@
 配置模块
 
 管理 fal.ai API Key、默认参数、输入/输出路径等全局配置。
+商品描述从 docs/image_catalog.md 自动加载，修改该文件即可生效。
 """
 
 import os
+import re
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -25,7 +27,9 @@ OUTPUT_DIR = ROOT_DIR / "output"
 # ── 模型 ID ──────────────────────────────────────────────────
 MODEL_IDM_VTON = "fal-ai/idm-vton"          # 图像试穿（带文本描述）
 MODEL_CAT_VTON = "fal-ai/cat-vton"          # 图像试穿（带服装类型）
+MODEL_FASHN_TRYON = "fal-ai/fashn/tryon/v1.5"    # 图像试穿（FASHN v1.5 高精度）
 MODEL_KLING_VIDEO = "fal-ai/kling-video/v2.1/standard/image-to-video"  # 图生视频
+MODEL_KLING_VIDEO_PRO = "fal-ai/kling-video/v2.1/pro/image-to-video"  # 图生视频（Pro）
 
 # ── IDM-VTON 默认参数 ─────────────────────────────────────────
 IDM_VTON_DEFAULTS = {
@@ -40,6 +44,16 @@ CAT_VTON_DEFAULTS = {
     "guidance_scale": 2.5,
 }
 
+# ── FASHN 默认参数 ──────────────────────────────────────────
+FASHN_DEFAULTS = {
+    "category": "tops",
+    "mode": "quality",
+    "garment_photo_type": "flat-lay",
+    "num_samples": 1,
+    "seed": 42,
+    "output_format": "png",
+}
+
 # ── Kling 视频默认参数 ────────────────────────────────────────
 KLING_VIDEO_DEFAULTS = {
     "duration": "5",
@@ -47,15 +61,94 @@ KLING_VIDEO_DEFAULTS = {
     "cfg_scale": 0.5,
 }
 
-# ── 商品描述（IDM-VTON 需要） ──────────────────────────────────
-# 检查 images/product/ 中的实际图片后可细化描述
+# ── 图片目录文件 ────────────────────────────────────────────────
+CATALOG_PATH = ROOT_DIR / "docs" / "image_catalog.md"
+
+
+def _parse_catalog(catalog_path: Path) -> dict:
+    """从 docs/image_catalog.md 解析商品和模特图片信息。
+
+    返回:
+        {
+            "product": {
+                "1.jpg": {"cloth_type": "lower", "category": "bottoms", "description": "..."},
+                ...
+            },
+            "studio": {
+                "front_1.jpg": {"pose": "front", "scene": "...", "description": "..."},
+                ...
+            },
+        }
+    """
+    result = {"product": {}, "studio": {}}
+    if not catalog_path.exists():
+        return result
+
+    text = catalog_path.read_text(encoding="utf-8")
+    # 匹配 markdown 表格行: | value | value | ... |
+    table_row = re.compile(r"^\|\s*(.+?)\s*\|", re.MULTILINE)
+
+    section = None
+    headers: list[str] = []
+    for line in text.splitlines():
+        line = line.strip()
+        # 识别当前段落
+        if "images/product/" in line:
+            section = "product"
+            headers = []
+            continue
+        elif "images/studio/" in line:
+            section = "studio"
+            headers = []
+            continue
+
+        if section is None:
+            continue
+
+        # 跳过非表格行
+        if not line.startswith("|"):
+            if line.startswith("#") or line.startswith("---") or line.startswith(">") or line == "":
+                if line.startswith("#"):
+                    section = None
+                continue
+            continue
+
+        cells = [c.strip() for c in line.split("|")[1:-1]]
+
+        # 表头行
+        if not headers:
+            headers = [c.lower() for c in cells]
+            continue
+        # 分隔行
+        if all(set(c) <= {"-", ":"} for c in cells):
+            continue
+
+        if len(cells) != len(headers):
+            continue
+
+        row = dict(zip(headers, cells))
+        filename = row.get("filename", "")
+        if filename:
+            result[section][filename] = {k: v for k, v in row.items() if k != "filename"}
+
+    return result
+
+
+_CATALOG = _parse_catalog(CATALOG_PATH)
+
+# ── 商品信息（从 catalog 加载） ──────────────────────────────────
+PRODUCT_CATALOG: dict[str, dict] = _CATALOG.get("product", {})
+STUDIO_CATALOG: dict[str, dict] = _CATALOG.get("studio", {})
+
+# 向后兼容：PRODUCT_DESCRIPTIONS 仅包含 description 字段
 PRODUCT_DESCRIPTIONS: dict[str, str] = {
-    "1.jpg": "a white short-sleeve t-shirt",
-    "2.jpg": "a black cropped tank top",
-    "3.jpg": "a striped long-sleeve blouse",
-    "4.jpg": "a denim jacket with button closure",
-    "5.jpg": "a floral print chiffon top",
-    "6.jpg": "a casual hoodie sweatshirt",
-    "7.jpg": "a knit cardigan sweater",
-    "8.jpg": "a lightweight summer camisole",
+    k: v.get("description", "a fashion garment") for k, v in PRODUCT_CATALOG.items()
+}
+# 商品类型映射
+PRODUCT_CLOTH_TYPES: dict[str, str] = {
+    k: v.get("cloth_type", "upper") for k, v in PRODUCT_CATALOG.items()
+}
+# FASHN category 映射
+PRODUCT_CATEGORIES: dict[str, str] = {
+    k: v.get("category", "auto") for k, v in PRODUCT_CATALOG.items()
 }
