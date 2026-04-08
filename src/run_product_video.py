@@ -77,15 +77,31 @@ def _build_arguments(model_cfg: dict, image_url: str, prompt: str, duration: str
         "prompt": prompt,
     }
 
+    # 合并模型特有的额外参数（分辨率、aspect_ratio 等）
+    args.update(model_cfg.get("extra", {}))
+
     mode = model_cfg["duration_mode"]
+    dur = int(float(duration))
+
     if mode == "fixed":
-        args["duration"] = duration
+        # Kling 系列: 有效值 5/10
+        valid = [5, 10]
+        closest = min(valid, key=lambda x: abs(x - dur))
+        args["duration"] = str(closest)
+    elif mode == "sora":
+        # Sora 2: duration 为 int，有效值 4/8/12/16/20
+        valid = [4, 8, 12, 16, 20]
+        closest = min(valid, key=lambda x: abs(x - dur))
+        args["duration"] = closest
+    elif mode == "veo":
+        # Veo 3.1: duration 为 "4s"/"6s"/"8s"
+        valid = [4, 6, 8]
+        closest = min(valid, key=lambda x: abs(x - dur))
+        args["duration"] = f"{closest}s"
     elif mode == "frames":
-        # duration 秒 × 24 fps = num_frames
+        # Wan 2.7: num_frames + fps，支持 17-161 frames
         fps = 24
-        num_frames = int(float(duration) * fps)
-        # Wan 2.7 支持 17-161 frames
-        num_frames = max(17, min(161, num_frames))
+        num_frames = max(17, min(161, dur * fps))
         args["num_frames"] = num_frames
         args["frames_per_second"] = fps
     # mode == "none": 不传 duration

@@ -8,6 +8,18 @@ Validate fal.ai's AI-powered virtual try-on APIs for SHEIN product imagery. Two 
 **DCP**: [USAI-39](https://dcp.sheincorp.cn/jira/browse/USAI-39)
 **GitLab**: [us-ai-ce/fal-ai](https://gitlab.sheincorp.cn/us-ai-ce/fal-ai)
 
+## Table of Contents
+
+- [Available Models](#available-models)
+- [Quick Start](#quick-start)
+- [Application 1: Virtual Try-On](#application-1-virtual-try-on-run_tryonpy)
+- [Application 2: Product Video](#application-2-product-video-run_product_videopy)
+- [Legacy Scripts](#legacy-scripts)
+- [Architecture](#architecture)
+- [Project Structure](#project-structure)
+- [Tech Stack](#tech-stack)
+- [References](#references)
+
 ## Available Models
 
 ### Try-On Models (Image Generation)
@@ -20,22 +32,14 @@ Validate fal.ai's AI-powered virtual try-on APIs for SHEIN product imagery. Two 
 
 ### Product Video Models (Image → Video)
 
-| Short Name | Model ID | Description | Duration | Cost |
-|-----------|----------|-------------|----------|------|
-| `kling3` | `fal-ai/kling-video/v3/pro/image-to-video` | Kling v3 Pro — latest, supports audio | 5/10s | $0.112/s |
-| `kling25` | `fal-ai/kling-video/v2.5-turbo/pro/image-to-video` | Kling v2.5 Turbo Pro — high fluidity | 5/10s | $0.07/s |
-| `pro` | `fal-ai/kling-video/v2.1/pro/image-to-video` | Kling v2.1 Pro | 5/10s | ~$0.056/s |
-| `sora2` | `fal-ai/sora-2/image-to-video` | Sora 2 (OpenAI) — longest duration | 4/8/12/16/20s | $0.10/s |
-| `veo31` | `fal-ai/veo3.1/image-to-video` | Veo 3.1 (Google) — up to 4K | 4/6/8s | $0.20/s |
-| `pixverse` | `fal-ai/pixverse/v6/image-to-video` | PixVerse V6 — budget-friendly | auto | $0.025-$0.115/s |
-| `wan27` | `fal-ai/wan/v2.7/image-to-video` | Wan 2.7 (Alibaba) — flexible frames | frame-based | $0.10/s |
-
-### Legacy Video Models (Try-On Pipeline)
-
-| Short Name | Model ID | Description | Duration | Cost |
-|-----------|----------|-------------|----------|------|
-| `standard` | `fal-ai/kling-video/v2.1/standard/image-to-video` | Kling v2.1 Standard | 5/10s | $0.28/5s |
-| `pro` | `fal-ai/kling-video/v2.1/pro/image-to-video` | Kling v2.1 Pro | 5/10s | ~$0.56/5s |
+| Short Name | Model ID | Description | Max Resolution | Duration | Cost |
+|-----------|----------|-------------|---------------|----------|------|
+| `kling3` | `fal-ai/kling-video/v3/pro/image-to-video` | Kling v3 Pro — latest, supports audio | 1080p | 5/10s | $0.112/s |
+| `kling25` | `fal-ai/kling-video/v2.5-turbo/pro/image-to-video` | Kling v2.5 Turbo Pro — high fluidity | 1080p | 5/10s | $0.07/s |
+| `sora2` | `fal-ai/sora-2/image-to-video` | Sora 2 (OpenAI) — longest duration | 720p | 4/8/12/16/20s | $0.10/s |
+| `veo31` | `fal-ai/veo3.1/image-to-video` | Veo 3.1 (Google) — highest quality | 1080p | 4/6/8s | $0.20/s |
+| `pixverse` | `fal-ai/pixverse/v6/image-to-video` | PixVerse V6 — budget-friendly | 1080p | auto | $0.025-$0.115/s |
+| `wan27` | `fal-ai/wan/v2.7/image-to-video` | Wan 2.7 (Alibaba) — flexible frames | 720p | frame-based | $0.10/s |
 
 ## Quick Start
 
@@ -104,7 +108,7 @@ python src/run_product_video.py --task 1              # specific task
 
 | Flag | Default | Description |
 |------|---------|-------------|
-| `--model` | all (7 models) | Comma-separated video models |
+| `--model` | all (6 models) | Comma-separated video models |
 | `--task` | all | Run only the specified task_id |
 
 **Output**: `output/pvideo_task{id}_{model}.mp4`
@@ -139,7 +143,7 @@ docs/tryon_tasks.md ──parse──→ run_tryon.py
                                  └─→ idm / catvton / fashn  → tryon_taskN_*.jpg
 
 docs/product_video_tasks.md ──parse──→ run_product_video.py
-                                        └─→ kling3 / kling25 / pro / sora2
+                                        └─→ kling3 / kling25 / sora2
                                              / veo31 / pixverse / wan27  → pvideo_taskN_*.mp4
 
 docs/image_catalog.md ──parse──→ config.py
@@ -148,7 +152,7 @@ docs/image_catalog.md ──parse──→ config.py
                                    └─→ PRODUCT_CATEGORIES     (fashn)
 
 config.py  ──registry──→ TRYON_MODELS          {"idm", "catvton", "fashn"}
-                          PRODUCT_VIDEO_MODELS  {"kling3", "kling25", "pro", "sora2", "veo31", "pixverse", "wan27"}
+                          PRODUCT_VIDEO_MODELS  {"kling3", "kling25", "sora2", "veo31", "pixverse", "wan27"}
 ```
 
 ## Project Structure
@@ -199,7 +203,6 @@ fal-ai/
 - [FASHN v1.5](https://fal.ai/models/fal-ai/fashn/tryon/v1.5)
 - [Kling v3 Pro](https://fal.ai/models/fal-ai/kling-video/v3/pro/image-to-video)
 - [Kling v2.5 Turbo Pro](https://fal.ai/models/fal-ai/kling-video/v2.5-turbo/pro/image-to-video)
-- [Kling v2.1 Pro](https://fal.ai/models/fal-ai/kling-video/v2.1/pro/image-to-video)
 - [Sora 2](https://fal.ai/models/fal-ai/sora-2/image-to-video)
 - [Veo 3.1](https://fal.ai/models/fal-ai/veo3.1/image-to-video)
 - [PixVerse V6](https://fal.ai/models/fal-ai/pixverse/v6/image-to-video)

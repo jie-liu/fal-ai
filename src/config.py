@@ -30,9 +30,11 @@ MODEL_IDM_VTON = "fal-ai/idm-vton"
 MODEL_CAT_VTON = "fal-ai/cat-vton"
 MODEL_FASHN_TRYON = "fal-ai/fashn/tryon/v1.5"
 
-# 视频模型
+# 视频模型（Legacy — 仅供 demo.py / main.py / run_video_tasks.py 使用）
 MODEL_KLING_VIDEO = "fal-ai/kling-video/v2.1/standard/image-to-video"
 MODEL_KLING_VIDEO_PRO = "fal-ai/kling-video/v2.1/pro/image-to-video"
+
+# 视频模型（当前使用）
 MODEL_KLING_VIDEO_V3 = "fal-ai/kling-video/v3/pro/image-to-video"
 MODEL_KLING_VIDEO_V25 = "fal-ai/kling-video/v2.5-turbo/pro/image-to-video"
 MODEL_SORA2_VIDEO = "fal-ai/sora-2/image-to-video"
@@ -47,47 +49,39 @@ TRYON_MODELS = {
     "fashn": {"id": MODEL_FASHN_TRYON, "name": "FASHN v1.5", "input": "category"},
 }
 
-VIDEO_MODELS = {
-    "standard": {"id": MODEL_KLING_VIDEO, "name": "Kling v2.1 Standard"},
-    "pro": {"id": MODEL_KLING_VIDEO_PRO, "name": "Kling v2.1 Pro"},
-}
-
-# ── 商品图→视频 模型注册表（排除 Kling v2.1 Standard）───────────
+# ── 商品图→视频 模型注册表 ──────────────────────────────────────
 PRODUCT_VIDEO_MODELS = {
     "kling3": {
         "id": MODEL_KLING_VIDEO_V3,
         "name": "Kling v3 Pro",
         "image_key": "start_image_url",
-        "duration_mode": "fixed",        # duration="5"
-        "default_duration": "5",
+        "duration_mode": "fixed",        # duration="5"/"10"
+        "default_duration": "10",
+        "extra": {"aspect_ratio": "16:9"},
     },
     "kling25": {
         "id": MODEL_KLING_VIDEO_V25,
         "name": "Kling v2.5 Turbo Pro",
         "image_key": "image_url",
-        "duration_mode": "fixed",
-        "default_duration": "5",
-    },
-    "pro": {
-        "id": MODEL_KLING_VIDEO_PRO,
-        "name": "Kling v2.1 Pro",
-        "image_key": "image_url",
-        "duration_mode": "fixed",
-        "default_duration": "5",
+        "duration_mode": "fixed",        # duration="5"/"10"
+        "default_duration": "10",
+        "extra": {"aspect_ratio": "16:9"},
     },
     "sora2": {
         "id": MODEL_SORA2_VIDEO,
         "name": "Sora 2",
         "image_key": "image_url",
-        "duration_mode": "fixed",        # duration="4"/"8"/"12"/"16"/"20"
-        "default_duration": "4",
+        "duration_mode": "sora",         # duration=int (4/8/12/16/20)
+        "default_duration": "8",
+        "extra": {"resolution": "720p", "aspect_ratio": "16:9"},
     },
     "veo31": {
         "id": MODEL_VEO31_VIDEO,
         "name": "Veo 3.1",
         "image_key": "image_url",
-        "duration_mode": "fixed",        # duration="4"/"6"/"8"
-        "default_duration": "4",
+        "duration_mode": "veo",          # duration="4s"/"6s"/"8s"
+        "default_duration": "8",
+        "extra": {"resolution": "1080p"},
     },
     "pixverse": {
         "id": MODEL_PIXVERSE_VIDEO,
@@ -95,19 +89,27 @@ PRODUCT_VIDEO_MODELS = {
         "image_key": "image_url",
         "duration_mode": "none",          # 无 duration 参数
         "default_duration": None,
+        "extra": {"resolution": "1080p"},
     },
     "wan27": {
         "id": MODEL_WAN27_VIDEO,
         "name": "Wan 2.7",
         "image_key": "image_url",
-        "duration_mode": "frames",        # num_frames=81, frames_per_second=24 ≈ 3.4s
+        "duration_mode": "frames",        # num_frames + fps
         "default_duration": "5",
+        "extra": {"resolution": "720p"},
     },
 }
 
+# Legacy — 仅供 demo.py / main.py / run_video_tasks.py 使用
+VIDEO_MODELS = {
+    "standard": {"id": MODEL_KLING_VIDEO, "name": "Kling v2.1 Standard"},
+    "pro": {"id": MODEL_KLING_VIDEO_PRO, "name": "Kling v2.1 Pro"},
+}
+ALL_VIDEO_NAMES = list(VIDEO_MODELS.keys())
+
 ALL_TRYON_NAMES = list(TRYON_MODELS.keys())                    # ["idm", "catvton", "fashn"]
-ALL_VIDEO_NAMES = list(VIDEO_MODELS.keys())                    # ["standard", "pro"]
-ALL_PRODUCT_VIDEO_NAMES = list(PRODUCT_VIDEO_MODELS.keys())    # 7 models
+ALL_PRODUCT_VIDEO_NAMES = list(PRODUCT_VIDEO_MODELS.keys())    # 6 models
 
 # ── IDM-VTON 默认参数 ─────────────────────────────────────────
 IDM_VTON_DEFAULTS = {
