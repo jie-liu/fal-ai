@@ -5,6 +5,25 @@ Validate fal.ai's AI-powered virtual try-on APIs for SHEIN product imagery. Gene
 **DCP**: [USAI-39](https://dcp.sheincorp.cn/jira/browse/USAI-39)
 **GitLab**: [us-ai-ce/fal-ai](https://gitlab.sheincorp.cn/us-ai-ce/fal-ai)
 
+## Available Models
+
+### Try-On Models (Image Generation)
+
+| Short Name | Model ID | Description | Key Input | Output | Cost |
+|-----------|----------|-------------|-----------|--------|------|
+| `idm` | `fal-ai/idm-vton` | IDM-VTON — classic virtual try-on | `description` (garment text) | 1024×1024 JPG + mask | ~$0/call |
+| `catvton` | `fal-ai/cat-vton` | CATVTon — cloth-type aware try-on | `cloth_type` (upper/lower/overall) | portrait 4:3 JPG | ~$0/call |
+| `fashn` | `fal-ai/fashn/tryon/v1.5` | FASHN v1.5 — high-precision try-on | `category` (tops/bottoms/one-pieces) | 576×864 PNG | $0.075/call |
+
+### Video Models (Video Generation)
+
+| Short Name | Model ID | Description | Duration | Cost |
+|-----------|----------|-------------|----------|------|
+| `standard` | `fal-ai/kling-video/v2.1/standard/image-to-video` | Kling v2.1 Standard — cost-efficient | 5s / 10s | $0.28/5s |
+| `pro` | `fal-ai/kling-video/v2.1/pro/image-to-video` | Kling v2.1 Pro — higher quality | 5s / 10s | ~$0.56/5s |
+
+All model short names can be used directly in `--models` and `--video-model` CLI flags.
+
 ## Pipeline
 
 ```
@@ -14,23 +33,14 @@ images/product/ (garment)     images/studio/ (model)
                      │  upload via fal_client
                      ▼
     ┌────────────────────────────────────┐
-    │  IDM-VTON / CATVTon / FASHN v1.5  │  → try-on image (JPG)
+    │  idm / catvton / fashn             │  → try-on image (JPG/PNG)
     └────────────────┬───────────────────┘
-                     │  Kling v2.1 Pro
+                     │
                      ▼
     ┌────────────────────────────────────┐
-    │  Kling v2.1 Image-to-Video        │  → runway video (MP4)
+    │  standard / pro (Kling v2.1)       │  → runway video (MP4)
     └────────────────────────────────────┘
 ```
-
-## Models
-
-| Model | ID | Use Case |
-|-------|----|----------|
-| IDM-VTON | `fal-ai/idm-vton` | Image try-on — needs garment text description |
-| CATVTon | `fal-ai/cat-vton` | Image try-on — explicit cloth-type control |
-| FASHN v1.5 | `fal-ai/fashn/tryon/v1.5` | Image try-on — high precision, 576×864 output |
-| Kling v2.1 Pro | `fal-ai/kling-video/v2.1/pro/image-to-video` | Try-on image → runway video |
 
 ## Quick Start
 
@@ -41,16 +51,62 @@ pip install -r requirements.txt
 # 2. Create .env in project root (NOT committed)
 echo "FAL_KEY=your_fal_api_key" > .env
 
-# 3. Quick demo: 1 image × 3 models + video
+# 3. Quick demo — all 3 try-on models + video
 python src/demo.py
 
-# 4. Template-driven batch: edit docs/video_tasks.md then run
+# 4. Demo with specific models only
+python src/demo.py --models idm,fashn --video-model standard
+
+# 5. Template-driven batch — edit docs/video_tasks.md then run
 python src/run_video_tasks.py
+```
+
+## CLI Reference
+
+### `demo.py` — Quick Multi-Model Demo
+
+```bash
+python src/demo.py [--models idm,catvton,fashn] [--video-model standard|pro] [--no-video]
+```
+
+| Flag | Default | Description |
+|------|---------|-------------|
+| `--models` | all (`idm,catvton,fashn`) | Comma-separated try-on models to run |
+| `--video-model` | `pro` | Video model tier: `standard` or `pro` |
+| `--no-video` | off | Skip video generation, only do try-on |
+
+### `run_video_tasks.py` — Template-Driven Batch
+
+```bash
+python src/run_video_tasks.py [--task ID] [--models idm,catvton,fashn] [--video-model standard|pro] [--video-only]
+```
+
+| Flag | Default | Description |
+|------|---------|-------------|
+| `--task` | all | Run only the specified task_id |
+| `--models` | all (`idm,catvton,fashn`) | Comma-separated try-on models |
+| `--video-model` | `pro` | Video model tier: `standard` or `pro` |
+| `--video-only` | off | Skip try-on, generate videos from existing images |
+
+### `main.py` — Core CLI
+
+```bash
+# Single try-on (specify one model)
+python src/main.py single --model front_1.jpg --product 1.jpg [--strategy idm|catvton|fashn]
+
+# Batch try-on (8×8 = 64 combinations, one model at a time)
+python src/main.py batch [--strategy idm|catvton|fashn]
+
+# Video from try-on image
+python src/main.py video --image output/front_1_x_1.jpg [--video-model standard|pro] [--duration 5|10]
+
+# Full pipeline (batch try-on + video)
+python src/main.py full [--strategy idm|catvton|fashn] [--video-model standard|pro] [--duration 5]
 ```
 
 ## Template-Driven Workflow
 
-The project supports two markdown templates that drive code execution — **edit the template, run the script, get results**.
+Two markdown files drive code execution — **edit the template, run the script, get results**.
 
 ### Image Catalog (`docs/image_catalog.md`)
 
@@ -61,42 +117,22 @@ Stores metadata for all input images. Code reads `description`, `cloth_type`, `c
 | filename | cloth_type | category | description |
 |----------|-----------|----------|-------------|
 | 1.jpg    | lower     | bottoms  | a white high-waisted pleated mini skirt |
-| ...      | ...       | ...      | ... |
 
 ## Studio Images
-| filename      | pose  | scene                    | description |
-|---------------|-------|--------------------------|-------------|
-| front_1.jpg   | front | indoor studio, grey wall  | Asian female model, purple crop top... |
+| filename      | pose  | scene          | description |
+|---------------|-------|----------------|-------------|
+| front_1.jpg   | front | indoor studio  | Asian female model, purple crop top... |
 ```
-
-Used by `src/main.py`, `src/demo.py`, and `src/run_video_tasks.py`. Edit descriptions to improve try-on accuracy.
 
 ### Video Tasks (`docs/video_tasks.md`)
 
-Define end-to-end tasks: garment + model → try-on (×3 models) → video (×3 videos).
+Define end-to-end tasks: garment + model → try-on (×N models) → video (×N videos).
 
 ```markdown
 ## Tasks
 | task_id | garment_image | model_image | garment_description | cloth_type | category | video_prompt | video_duration |
 |---------|---------------|-------------|---------------------|-----------|----------|-------------|----------------|
-| 1 | images/product/1.jpg | images/studio/front_1.jpg | a white pleated skirt | lower | bottoms | A model walking on a runway... | 5 |
-| 2 | images/product/5.jpg | images/studio/front_2.jpg | an olive wrap blouse | upper | tops | A model posing in sunlight... | 5 |
-```
-
-**Run:**
-
-```bash
-# Run all tasks (each task → 3 try-on images + 3 videos)
-python src/run_video_tasks.py
-
-# Run a single task
-python src/run_video_tasks.py --task 1
-
-# Only specific models
-python src/run_video_tasks.py --models idm,fashn
-
-# Skip try-on, regenerate videos from existing images
-python src/run_video_tasks.py --video-only
+| 1 | images/product/1.jpg | images/studio/front_1.jpg | a white pleated skirt | lower | bottoms | A model walking... | 5 |
 ```
 
 **Output naming:**
@@ -106,7 +142,6 @@ output/
 ├── task1_idm.jpg       task1_idm.mp4
 ├── task1_catvton.jpg   task1_catvton.mp4
 ├── task1_fashn.jpg     task1_fashn.mp4
-├── task2_idm.jpg       task2_idm.mp4
 └── ...
 ```
 
@@ -114,47 +149,16 @@ output/
 
 ```
 docs/image_catalog.md ──parse──→ config.py
-                                   │
-                                   ├─→ PRODUCT_DESCRIPTIONS  (IDM-VTON)
-                                   ├─→ PRODUCT_CLOTH_TYPES   (CATVTon)
-                                   └─→ PRODUCT_CATEGORIES    (FASHN)
+                                   ├─→ PRODUCT_DESCRIPTIONS   (idm)
+                                   ├─→ PRODUCT_CLOTH_TYPES    (catvton)
+                                   └─→ PRODUCT_CATEGORIES     (fashn)
 
 docs/video_tasks.md ──parse──→ run_video_tasks.py
-                                   │
-                                   ├─→ tryon_with_idm()      → taskN_idm.jpg
-                                   ├─→ tryon_with_catvton()   → taskN_catvton.jpg
-                                   ├─→ tryon_with_fashn()     → taskN_fashn.jpg
-                                   └─→ Kling v2.1 Pro         → taskN_*.mp4
-```
+                                   ├─→ idm / catvton / fashn  → taskN_*.jpg
+                                   └─→ standard / pro         → taskN_*.mp4
 
-## CLI Reference
-
-### `main.py` — Core CLI
-
-```bash
-# Single try-on
-python src/main.py single --model front_1.jpg --product 1.jpg [--strategy idm|catvton]
-
-# Batch try-on (8×8 = 64 combinations)
-python src/main.py batch [--strategy idm|catvton]
-
-# Video from try-on image
-python src/main.py video --image output/front_1_x_1.jpg [--duration 5|10]
-
-# Full pipeline (batch + video)
-python src/main.py full [--strategy idm] [--duration 5]
-```
-
-### `demo.py` — Quick 3-Model Demo
-
-```bash
-python src/demo.py    # front_1.jpg × 1.jpg → IDM + CATVTon + FASHN + Kling Pro video
-```
-
-### `run_video_tasks.py` — Template-Driven Batch
-
-```bash
-python src/run_video_tasks.py [--task ID] [--models idm,catvton,fashn] [--video-only]
+config.py  ──registry──→ TRYON_MODELS   {"idm", "catvton", "fashn"}
+                         VIDEO_MODELS   {"standard", "pro"}
 ```
 
 ## Project Structure
@@ -162,18 +166,18 @@ python src/run_video_tasks.py [--task ID] [--models idm,catvton,fashn] [--video-
 ```
 fal-ai/
 ├── src/
-│   ├── config.py               # Config + catalog parser (reads image_catalog.md)
-│   ├── main.py                 # CLI entry-point (single / batch / video / full)
-│   ├── demo.py                 # Quick demo: 3 models + video
-│   ├── run_video_tasks.py      # Template-driven batch (reads video_tasks.md)
+│   ├── config.py               # Config, model registry, catalog parser
+│   ├── main.py                 # CLI (single / batch / video / full)
+│   ├── demo.py                 # Quick multi-model demo
+│   ├── run_video_tasks.py      # Template-driven batch runner
 │   ├── api/
-│   │   ├── fal_client.py       # Auth verification helper
-│   │   ├── virtual_tryon.py    # IDM-VTON, CATVTon, FASHN wrappers + batch_tryon()
-│   │   └── video_generator.py  # Kling v2.1 wrapper + batch_generate_video()
+│   │   ├── fal_client.py       # Auth verification
+│   │   ├── virtual_tryon.py    # IDM-VTON, CATVTon, FASHN wrappers
+│   │   └── video_generator.py  # Kling v2.1 Standard/Pro wrapper
 │   └── utils/
-│       └── image_utils.py      # upload_image(), download_image(), list_images()
+│       └── image_utils.py      # upload, download, list, validate
 ├── docs/
-│   ├── image_catalog.md        # Image metadata template (descriptions, cloth types)
+│   ├── image_catalog.md        # Image metadata (editable descriptions)
 │   ├── video_tasks.md          # Video generation task template
 │   ├── resources.md            # Reference links
 │   └── dcp_requirement.md      # DCP requirement doc
@@ -182,7 +186,7 @@ fal-ai/
 │   └── studio/                 # 8 model images (front/back/side/complex ×2)
 ├── output/                     # Generated images & videos (git-ignored)
 ├── requirements.txt
-└── .env                        # FAL_KEY (git-ignored, create manually)
+└── .env                        # FAL_KEY (git-ignored)
 ```
 
 ## Tech Stack
@@ -199,5 +203,6 @@ fal-ai/
 - [IDM-VTON](https://fal.ai/models/fal-ai/idm-vton)
 - [CATVTon](https://fal.ai/models/fal-ai/cat-vton)
 - [FASHN v1.5](https://fal.ai/models/fal-ai/fashn/tryon/v1.5)
+- [Kling v2.1 Standard](https://fal.ai/models/fal-ai/kling-video/v2.1/standard/image-to-video)
 - [Kling v2.1 Pro](https://fal.ai/models/fal-ai/kling-video/v2.1/pro/image-to-video)
 - [Full Requirement Doc (SDoc)](https://sdoc.sheingroup.net/docs/3312575783405105152)

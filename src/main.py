@@ -8,9 +8,10 @@
   4. 全流程（full）       : 批量试穿 + 全量视频生成
 
 用法示例：
-  python src/main.py single --model front_1.jpg --product 1.jpg --cloth-type upper
+  python src/main.py single --model front_1.jpg --product 1.jpg
+  python src/main.py single --model front_1.jpg --product 1.jpg --strategy fashn
   python src/main.py batch --strategy idm
-  python src/main.py video --image output/front_1_x_1.jpg
+  python src/main.py video --image output/front_1_x_1.jpg --video-model pro
   python src/main.py full
 """
 
@@ -23,8 +24,22 @@ sys.path.insert(0, str(Path(__file__).parent))
 
 from api.fal_client import ensure_auth
 from api.video_generator import batch_generate_video, generate_video
-from api.virtual_tryon import batch_tryon, tryon_with_catvton, tryon_with_idm
-from config import OUTPUT_DIR, PRODUCT_DESCRIPTIONS, PRODUCT_DIR, STUDIO_DIR
+from api.virtual_tryon import (
+    batch_tryon,
+    tryon_with_catvton,
+    tryon_with_fashn,
+    tryon_with_idm,
+)
+from config import (
+    ALL_TRYON_NAMES,
+    ALL_VIDEO_NAMES,
+    OUTPUT_DIR,
+    PRODUCT_CATEGORIES,
+    PRODUCT_CLOTH_TYPES,
+    PRODUCT_DESCRIPTIONS,
+    PRODUCT_DIR,
+    STUDIO_DIR,
+)
 
 
 def cmd_single(args):
@@ -40,11 +55,16 @@ def cmd_single(args):
     print(f"Single try-on: {human.name} × {garment.name} (strategy={args.strategy})")
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
+    gname = garment.name
     if args.strategy == "idm":
-        desc = args.description or PRODUCT_DESCRIPTIONS.get(garment.name, "a fashion garment, upper body")
+        desc = args.description or PRODUCT_DESCRIPTIONS.get(gname, "a fashion garment")
         result = tryon_with_idm(human, garment, description=desc)
-    else:
-        result = tryon_with_catvton(human, garment, cloth_type=args.cloth_type)
+    elif args.strategy == "catvton":
+        ct = args.cloth_type or PRODUCT_CLOTH_TYPES.get(gname, "upper")
+        result = tryon_with_catvton(human, garment, cloth_type=ct)
+    else:  # fashn
+        cat = PRODUCT_CATEGORIES.get(gname, "auto")
+        result = tryon_with_fashn(human, garment, category=cat)
 
     print(f"\nResult:")
     print(f"  Image URL: {result.image_url}")
@@ -69,6 +89,8 @@ def cmd_batch(args):
 
 def cmd_video(args):
     """视频生成。"""
+    use_pro = args.video_model == "pro"
+
     if args.image.startswith("http"):
         image_input = args.image
         print(f"Video generation from URL")
@@ -82,6 +104,7 @@ def cmd_video(args):
         image_input,
         prompt=args.prompt,
         duration=args.duration,
+        pro=use_pro,
     )
     print(f"\nResult:")
     print(f"  Video URL: {result.video_url}")
@@ -91,6 +114,8 @@ def cmd_video(args):
 
 def cmd_full(args):
     """全流程：批量试穿 + 视频生成。"""
+    use_pro = args.video_model == "pro"
+
     print("=" * 50)
     print("PHASE 1: Batch Virtual Try-On")
     print("=" * 50)
@@ -108,6 +133,7 @@ def cmd_full(args):
     video_results = batch_generate_video(
         tryon_results,
         duration=args.duration,
+        pro=use_pro,
     )
 
     print(f"\n{'=' * 50}")
@@ -124,17 +150,20 @@ def main():
     )
     subparsers = parser.add_subparsers(dest="command", help="Available commands")
 
+    tryon_choices = ALL_TRYON_NAMES    # ["idm", "catvton", "fashn"]
+    video_choices = ALL_VIDEO_NAMES    # ["standard", "pro"]
+
     # ── single ──
     sp_single = subparsers.add_parser("single", help="Single image try-on")
     sp_single.add_argument("--model", required=True, help="Model image filename (in images/studio/)")
     sp_single.add_argument("--product", required=True, help="Product image filename (in images/product/)")
-    sp_single.add_argument("--strategy", choices=["idm", "catvton"], default="idm", help="VTON model (default: idm)")
-    sp_single.add_argument("--cloth-type", default="upper", help="Cloth type for CATVTon (default: upper)")
-    sp_single.add_argument("--description", default=None, help="Garment description for IDM-VTON")
+    sp_single.add_argument("--strategy", choices=tryon_choices, default="idm", help="VTON model (default: idm)")
+    sp_single.add_argument("--cloth-type", default=None, help="Cloth type for CATVTon (auto from catalog if omitted)")
+    sp_single.add_argument("--description", default=None, help="Garment description for IDM-VTON (auto from catalog if omitted)")
 
     # ── batch ──
     sp_batch = subparsers.add_parser("batch", help="Batch try-on (all combinations)")
-    sp_batch.add_argument("--strategy", choices=["idm", "catvton"], default="idm", help="VTON model (default: idm)")
+    sp_batch.add_argument("--strategy", choices=tryon_choices, default="idm", help="VTON model (default: idm)")
     sp_batch.add_argument("--cloth-type", default="upper", help="Cloth type for CATVTon (default: upper)")
 
     # ── video ──
@@ -142,12 +171,14 @@ def main():
     sp_video.add_argument("--image", required=True, help="Path to try-on image")
     sp_video.add_argument("--prompt", default="A fashion model walking naturally on a runway, showcasing the outfit", help="Video prompt")
     sp_video.add_argument("--duration", choices=["5", "10"], default="5", help="Video duration in seconds")
+    sp_video.add_argument("--video-model", choices=video_choices, default="pro", help="Video model tier (default: pro)")
 
     # ── full ──
     sp_full = subparsers.add_parser("full", help="Full pipeline: batch try-on + video generation")
-    sp_full.add_argument("--strategy", choices=["idm", "catvton"], default="idm", help="VTON model (default: idm)")
+    sp_full.add_argument("--strategy", choices=tryon_choices, default="idm", help="VTON model (default: idm)")
     sp_full.add_argument("--cloth-type", default="upper", help="Cloth type for CATVTon (default: upper)")
     sp_full.add_argument("--duration", choices=["5", "10"], default="5", help="Video duration in seconds")
+    sp_full.add_argument("--video-model", choices=video_choices, default="pro", help="Video model tier (default: pro)")
 
     args = parser.parse_args()
     if not args.command:

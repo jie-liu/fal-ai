@@ -88,10 +88,12 @@ def batch_generate_video(
     tryon_results: list[TryOnResult],
     prompt: str = "A fashion model walking naturally on a runway, showcasing the outfit, professional lighting, smooth camera movement",
     duration: Literal["5", "10"] = "5",
+    pro: bool = False,
 ) -> list[VideoResult]:
     """批量将试穿图生成视频。"""
     total = len(tryon_results)
-    print(f"Batch video generation: {total} images")
+    tier = "Pro" if pro else "Standard"
+    print(f"Batch video generation: {total} images (Kling {tier})")
 
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     results: list[VideoResult] = []
@@ -108,7 +110,7 @@ def batch_generate_video(
             continue
 
         try:
-            video = generate_video(source, prompt=prompt, duration=duration)
+            video = generate_video(source, prompt=prompt, duration=duration, pro=pro)
             results.append(video)
             success += 1
             if video.local_path:

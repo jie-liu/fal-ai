@@ -22,13 +22,11 @@ sys.path.insert(0, str(Path(__file__).parent))
 
 from api.fal_client import ensure_auth
 from api.virtual_tryon import tryon_with_catvton, tryon_with_fashn, tryon_with_idm
-from config import OUTPUT_DIR, ROOT_DIR
+from config import ALL_TRYON_NAMES, ALL_VIDEO_NAMES, OUTPUT_DIR, ROOT_DIR, VIDEO_MODELS
 from utils.image_utils import download_image
 
 
 TASKS_PATH = ROOT_DIR / "docs" / "video_tasks.md"
-
-MODEL_NAMES = ["idm", "catvton", "fashn"]
 
 
 def parse_tasks(path: Path) -> list[dict]:
@@ -104,15 +102,18 @@ def run_tryon(task: dict, model_name: str) -> Path | None:
         return None
 
 
-def run_video(image_path: Path, prompt: str, duration: str) -> Path | None:
-    """从试穿图生成视频，直接用图片 URL 调用避免重复上传。"""
+def run_video(image_path: Path, prompt: str, duration: str, video_model: str = "pro") -> Path | None:
+    """从试穿图生成视频。"""
     from utils.image_utils import download_video, upload_image
 
     out_video = image_path.with_suffix(".mp4")
     try:
         image_url = upload_image(image_path)
         import fal_client
-        from config import KLING_VIDEO_DEFAULTS, MODEL_KLING_VIDEO_PRO
+        from config import KLING_VIDEO_DEFAULTS
+
+        model_id = VIDEO_MODELS[video_model]["id"]
+        tier = VIDEO_MODELS[video_model]["name"]
 
         arguments = {
             "image_url": image_url,
@@ -120,9 +121,9 @@ def run_video(image_path: Path, prompt: str, duration: str) -> Path | None:
             **KLING_VIDEO_DEFAULTS,
             "duration": duration,
         }
-        print(f"    Calling Kling v2.1 Pro (duration={duration}s)...")
+        print(f"    Calling {tier} (duration={duration}s)...")
         start = time.time()
-        result = fal_client.subscribe(MODEL_KLING_VIDEO_PRO, arguments=arguments)
+        result = fal_client.subscribe(model_id, arguments=arguments)
         elapsed = time.time() - start
         print(f"    Done in {elapsed:.1f}s")
 
@@ -137,7 +138,10 @@ def run_video(image_path: Path, prompt: str, duration: str) -> Path | None:
 def main():
     parser = argparse.ArgumentParser(description="Video generation task runner")
     parser.add_argument("--task", type=str, default=None, help="Run only this task_id")
-    parser.add_argument("--models", type=str, default=None, help="Comma-separated model names: idm,catvton,fashn")
+    parser.add_argument("--models", type=str, default=None,
+                        help=f"Comma-separated try-on models (default: all). Options: {','.join(ALL_TRYON_NAMES)}")
+    parser.add_argument("--video-model", choices=ALL_VIDEO_NAMES, default="pro",
+                        help="Video model tier (default: pro)")
     parser.add_argument("--video-only", action="store_true", help="Skip try-on, generate videos from existing images")
     args = parser.parse_args()
 
@@ -153,11 +157,11 @@ def main():
         if not tasks:
             sys.exit(f"Task {args.task} not found")
 
-    models = MODEL_NAMES
+    models = ALL_TRYON_NAMES
     if args.models:
-        models = [m.strip() for m in args.models.split(",") if m.strip() in MODEL_NAMES]
+        models = [m.strip() for m in args.models.split(",") if m.strip() in ALL_TRYON_NAMES]
         if not models:
-            sys.exit(f"Invalid models. Choose from: {', '.join(MODEL_NAMES)}")
+            sys.exit(f"Invalid models. Choose from: {', '.join(ALL_TRYON_NAMES)}")
 
     total_tasks = len(tasks)
     total_models = len(models)
@@ -203,7 +207,7 @@ def main():
             # ── Video ──
             duration = task.get("video_duration", "5")
             print(f"    Video (duration={duration}s)...")
-            video_path = run_video(image_path, task["video_prompt"], duration)
+            video_path = run_video(image_path, task["video_prompt"], duration, args.video_model)
             if video_path:
                 print(f"    Saved: {video_path}")
                 summary["video_ok"] += 1

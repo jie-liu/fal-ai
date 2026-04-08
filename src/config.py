@@ -25,11 +25,29 @@ STUDIO_DIR = IMAGES_DIR / "studio"
 OUTPUT_DIR = ROOT_DIR / "output"
 
 # ── 模型 ID ──────────────────────────────────────────────────
-MODEL_IDM_VTON = "fal-ai/idm-vton"          # 图像试穿（带文本描述）
-MODEL_CAT_VTON = "fal-ai/cat-vton"          # 图像试穿（带服装类型）
-MODEL_FASHN_TRYON = "fal-ai/fashn/tryon/v1.5"    # 图像试穿（FASHN v1.5 高精度）
-MODEL_KLING_VIDEO = "fal-ai/kling-video/v2.1/standard/image-to-video"  # 图生视频
-MODEL_KLING_VIDEO_PRO = "fal-ai/kling-video/v2.1/pro/image-to-video"  # 图生视频（Pro）
+# 试穿模型
+MODEL_IDM_VTON = "fal-ai/idm-vton"
+MODEL_CAT_VTON = "fal-ai/cat-vton"
+MODEL_FASHN_TRYON = "fal-ai/fashn/tryon/v1.5"
+
+# 视频模型
+MODEL_KLING_VIDEO = "fal-ai/kling-video/v2.1/standard/image-to-video"
+MODEL_KLING_VIDEO_PRO = "fal-ai/kling-video/v2.1/pro/image-to-video"
+
+# ── 可用模型注册表 ────────────────────────────────────────────
+TRYON_MODELS = {
+    "idm": {"id": MODEL_IDM_VTON, "name": "IDM-VTON", "input": "description"},
+    "catvton": {"id": MODEL_CAT_VTON, "name": "CATVTon", "input": "cloth_type"},
+    "fashn": {"id": MODEL_FASHN_TRYON, "name": "FASHN v1.5", "input": "category"},
+}
+
+VIDEO_MODELS = {
+    "standard": {"id": MODEL_KLING_VIDEO, "name": "Kling v2.1 Standard"},
+    "pro": {"id": MODEL_KLING_VIDEO_PRO, "name": "Kling v2.1 Pro"},
+}
+
+ALL_TRYON_NAMES = list(TRYON_MODELS.keys())     # ["idm", "catvton", "fashn"]
+ALL_VIDEO_NAMES = list(VIDEO_MODELS.keys())      # ["standard", "pro"]
 
 # ── IDM-VTON 默认参数 ─────────────────────────────────────────
 IDM_VTON_DEFAULTS = {

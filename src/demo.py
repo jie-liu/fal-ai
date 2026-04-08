@@ -1,17 +1,16 @@
 """
-Demo: 使用 top 3 虚拟试穿模型 + 视频生成测试
+Demo: 虚拟试穿模型 + 视频生成快速测试
 
-测试组合：front_1.jpg (模特) × 1.jpg (商品)
-模型：
-  1. IDM-VTON   — 经典 VTON，需文字描述
-  2. CATVTon    — 支持服装类型指定
-  3. FASHN      — 第三方高精度 VTON
-  4. Kling v2.1 Pro — 从最佳试穿图生成走秀视频
+默认用 front_1.jpg × 1.jpg 测试所有试穿模型，并从最佳结果生成视频。
 
 用法：
-  python src/demo.py
+  python src/demo.py                          # 所有模型
+  python src/demo.py --models idm,fashn       # 只用 IDM-VTON 和 FASHN
+  python src/demo.py --video-model standard   # 用 Kling Standard 生视频
+  python src/demo.py --no-video               # 只试穿不生视频
 """
 
+import argparse
 import sys
 from pathlib import Path
 
@@ -21,20 +20,46 @@ from api.fal_client import ensure_auth
 from api.video_generator import generate_video
 from api.virtual_tryon import tryon_with_catvton, tryon_with_fashn, tryon_with_idm
 from config import (
+    ALL_TRYON_NAMES,
+    ALL_VIDEO_NAMES,
     CATALOG_PATH,
-    MODEL_KLING_VIDEO_PRO,
     OUTPUT_DIR,
     PRODUCT_CATEGORIES,
     PRODUCT_CLOTH_TYPES,
     PRODUCT_DESCRIPTIONS,
     PRODUCT_DIR,
     STUDIO_DIR,
+    TRYON_MODELS,
+    VIDEO_MODELS,
 )
+
+# 每个模型的试穿调用
+_TRYON_FNS = {
+    "idm": lambda h, g, **kw: tryon_with_idm(h, g, description=kw["desc"]),
+    "catvton": lambda h, g, **kw: tryon_with_catvton(h, g, cloth_type=kw["cloth_type"]),
+    "fashn": lambda h, g, **kw: tryon_with_fashn(h, g, category=kw["category"]),
+}
 
 
 def main():
+    parser = argparse.ArgumentParser(description="Quick demo: try-on + video")
+    parser.add_argument("--models", type=str, default=None,
+                        help=f"Comma-separated try-on models (default: all). Options: {','.join(ALL_TRYON_NAMES)}")
+    parser.add_argument("--video-model", choices=ALL_VIDEO_NAMES, default="pro",
+                        help="Video model tier (default: pro)")
+    parser.add_argument("--no-video", action="store_true", help="Skip video generation")
+    args = parser.parse_args()
+
     ensure_auth()
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+
+    # 解析要使用的模型
+    if args.models:
+        models = [m.strip() for m in args.models.split(",") if m.strip() in ALL_TRYON_NAMES]
+        if not models:
+            sys.exit(f"Invalid models. Choose from: {', '.join(ALL_TRYON_NAMES)}")
+    else:
+        models = ALL_TRYON_NAMES
 
     human = STUDIO_DIR / "front_1.jpg"
     garment = PRODUCT_DIR / "1.jpg"
@@ -49,39 +74,23 @@ def main():
     print(f"  description: {desc}")
     print(f"  cloth_type:  {cloth_type}")
     print(f"  category:    {category}")
+    print(f"  try-on models: {', '.join(models)}")
+    print(f"  video model:   {args.video_model}")
     print("=" * 60)
 
     results = {}
+    tryon_kw = {"desc": desc, "cloth_type": cloth_type, "category": category}
 
-    # ── 1. IDM-VTON ─────────────────────────────────────────
-    print("\n[1/3] IDM-VTON")
-    try:
-        r = tryon_with_idm(human, garment, description=desc)
-        results["idm"] = r
-        print(f"  Image: {r.image_url}")
-        print(f"  Local: {r.local_path}")
-    except Exception as e:
-        print(f"  FAILED: {e}")
-
-    # ── 2. CATVTon ──────────────────────────────────────────
-    print("\n[2/3] CATVTon")
-    try:
-        r = tryon_with_catvton(human, garment, cloth_type=cloth_type)
-        results["catvton"] = r
-        print(f"  Image: {r.image_url}")
-        print(f"  Local: {r.local_path}")
-    except Exception as e:
-        print(f"  FAILED: {e}")
-
-    # ── 3. FASHN ────────────────────────────────────────────
-    print("\n[3/3] FASHN")
-    try:
-        r = tryon_with_fashn(human, garment, category=category)
-        results["fashn"] = r
-        print(f"  Image: {r.image_url}")
-        print(f"  Local: {r.local_path}")
-    except Exception as e:
-        print(f"  FAILED: {e}")
+    for i, name in enumerate(models):
+        label = TRYON_MODELS[name]["name"]
+        print(f"\n[{i + 1}/{len(models)}] {label}")
+        try:
+            r = _TRYON_FNS[name](human, garment, **tryon_kw)
+            results[name] = r
+            print(f"  Image: {r.image_url}")
+            print(f"  Local: {r.local_path}")
+        except Exception as e:
+            print(f"  FAILED: {e}")
 
     # ── Summary ─────────────────────────────────────────────
     print("\n" + "=" * 60)
@@ -91,25 +100,29 @@ def main():
         status = "OK" if r.local_path else "URL only"
         print(f"  {name:10s} → {status} | {r.local_path or r.image_url}")
 
-    if not results:
-        print("  No successful results. Skipping video generation.")
+    if not results or args.no_video:
+        if not results:
+            print("  No successful results.")
+        print(f"\nOutput directory: {OUTPUT_DIR}")
         return
 
-    # ── 4. Video from best result (IDM-VTON preferred) ──────
+    # ── Video ───────────────────────────────────────────────
     best_key = "idm" if "idm" in results else next(iter(results))
     best = results[best_key]
+    use_pro = args.video_model == "pro"
+    tier = VIDEO_MODELS[args.video_model]["name"]
+
     print(f"\n{'=' * 60}")
-    print(f"VIDEO GENERATION (Kling v2.1 Pro) from {best_key} result")
+    print(f"VIDEO GENERATION ({tier}) from {best_key} result")
     print("=" * 60)
 
     try:
-        # Use the image URL directly to avoid re-upload
         source = best.local_path or best.image_url
         video = generate_video(
             source,
             prompt="A fashion model walking naturally on a runway, showcasing the outfit, professional lighting, smooth camera movement",
             duration="5",
-            pro=True,
+            pro=use_pro,
         )
         print(f"  Video URL: {video.video_url}")
         print(f"  Local:     {video.local_path}")
