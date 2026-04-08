@@ -18,6 +18,7 @@ Validate fal.ai's AI-powered virtual try-on APIs for SHEIN product imagery. Two 
 - [Architecture](#architecture)
 - [Project Structure](#project-structure)
 - [Tech Stack](#tech-stack)
+- [Benchmarks](#benchmarks)
 - [References](#references)
 
 ## Available Models
@@ -34,12 +35,12 @@ Validate fal.ai's AI-powered virtual try-on APIs for SHEIN product imagery. Two 
 
 | Short Name | Model ID | Description | Max Resolution | Duration | Cost |
 |-----------|----------|-------------|---------------|----------|------|
-| `kling3` | `fal-ai/kling-video/v3/pro/image-to-video` | Kling v3 Pro — latest, supports audio | 1080p | 5/10s | $0.112/s |
-| `kling25` | `fal-ai/kling-video/v2.5-turbo/pro/image-to-video` | Kling v2.5 Turbo Pro — high fluidity | 1080p | 5/10s | $0.07/s |
+| `kling3` | `fal-ai/kling-video/v3/pro/image-to-video` | Kling v3 Pro — latest, supports audio | 4K | 5/10s | $0.112/s |
+| `kling25` | `fal-ai/kling-video/v2.5-turbo/pro/image-to-video` | Kling v2.5 Turbo Pro — high fluidity | 4K | 5/10s | $0.07/s |
 | `sora2` | `fal-ai/sora-2/image-to-video` | Sora 2 (OpenAI) — longest duration | 720p | 4/8/12/16/20s | $0.10/s |
-| `veo31` | `fal-ai/veo3.1/image-to-video` | Veo 3.1 (Google) — highest quality | 1080p | 4/6/8s | $0.20/s |
-| `pixverse` | `fal-ai/pixverse/v6/image-to-video` | PixVerse V6 — budget-friendly | 1080p | auto | $0.025-$0.115/s |
-| `wan27` | `fal-ai/wan/v2.7/image-to-video` | Wan 2.7 (Alibaba) — flexible frames | 720p | frame-based | $0.10/s |
+| `veo31` | `fal-ai/veo3.1/image-to-video` | Veo 3.1 (Google) — highest quality | 4K | 4/6/8s | $0.20/s |
+| `pixverse` | `fal-ai/pixverse/v6/image-to-video` | PixVerse V6 — budget-friendly | 1080p | 1-15s | $0.025-$0.115/s |
+| `wan27` | `fal-ai/wan/v2.7/image-to-video` | Wan 2.7 (Alibaba) — flexible duration | 720p | 2-15s | $0.10/s |
 
 ## Quick Start
 
@@ -194,6 +195,36 @@ fal-ai/
 - `Pillow` — image validation
 - `requests` — HTTP downloads
 - `python-dotenv` — `.env` loading
+
+## Benchmarks
+
+### Virtual Try-On
+
+64 个试穿任务（8 商品 × 8 模特，`docs/tryon_tasks.md`），每个任务分别使用 3 个试穿模型生成效果图，共 192 张。
+
+| 模型 | 最小时间 | 最大时间 | 平均时间 |
+|------|---------|---------|---------|
+| CATVTon | 10.1s | 1026.1s* | 13.4s† |
+| FASHN v1.5 | 13.1s | 32.5s | 17.0s |
+| IDM-VTON | 19.5s | 136.1s | 75.5s (~1min 16s) |
+
+> *CATVTon 冷启动异常值（1 次）；†排除异常值后的平均。
+> 测试时间：2026-04-08，通过 fal.ai API 调用，网络环境可能影响实际耗时。
+
+### Product Video Generation
+
+8 个商品图任务（`docs/product_video_tasks.md`），每个任务使用全部 6 个视频模型生成约 10–15s 的商品展示视频，共 48 个视频。
+
+| 模型 | 最小时间 | 最大时间 | 平均时间 |
+|------|---------|---------|---------|
+| Kling v2.5 Turbo Pro | 85.1s | 128.8s | 105.6s (~1min 46s) |
+| Veo 3.1 | 119.5s | 155.1s | 137.5s (~2min 18s) |
+| Kling v3 Pro | 165.8s | 287.3s | 217.0s (~3min 37s) |
+| PixVerse V6 | 256.0s | 270.7s | 261.3s (~4min 21s) |
+| Sora 2 | 267.0s | 318.3s | 291.6s (~4min 52s) |
+| Wan 2.7 | 475.2s | 1155.6s | 803.9s (~13min 24s) |
+
+> 测试时间：2026-04-08，通过 fal.ai API 调用，网络环境可能影响实际耗时。
 
 ## References
 

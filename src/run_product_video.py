@@ -98,26 +98,22 @@ def _build_arguments(model_cfg: dict, image_url: str, prompt: str, duration: str
         valid = [4, 6, 8]
         closest = min(valid, key=lambda x: abs(x - dur))
         args["duration"] = f"{closest}s"
-    elif mode == "frames":
-        # Wan 2.7: num_frames + fps，支持 17-161 frames
-        fps = 24
-        num_frames = max(17, min(161, dur * fps))
-        args["num_frames"] = num_frames
-        args["frames_per_second"] = fps
-    # mode == "none": 不传 duration
+    elif mode == "integer":
+        # PixVerse V6 (1-15) / Wan 2.7 (2-15): duration 为 int
+        args["duration"] = max(1, min(15, dur))
 
     return args
 
 
-def run_video(task: dict, model_name: str) -> Path | None:
-    """对单个任务用指定模型生成视频。"""
+def run_video(task: dict, model_name: str) -> tuple[Path | None, float | None]:
+    """对单个任务用指定模型生成视频。返回 (output_path, elapsed_seconds)。"""
     tid = task["task_id"]
     product = ROOT_DIR / task["product_image"]
     out_path = OUTPUT_DIR / f"pvideo_task{tid}_{model_name}.mp4"
 
     if not product.exists():
         print(f"    SKIP: product not found: {product}")
-        return None
+        return None, None
 
     model_cfg = PRODUCT_VIDEO_MODELS[model_name]
     model_id = model_cfg["id"]
@@ -138,10 +134,10 @@ def run_video(task: dict, model_name: str) -> Path | None:
 
         video_url = result["video"]["url"]
         download_video(video_url, out_path)
-        return out_path
+        return out_path, elapsed
     except Exception as e:
         print(f"    ERROR ({display_name}): {e}")
-        return None
+        return None, None
 
 
 def main():
@@ -177,6 +173,7 @@ def main():
     print("=" * 60)
 
     summary = {"ok": 0, "fail": 0}
+    timing: dict[str, list[float]] = {m: [] for m in models}
     all_start = time.time()
 
     for ti, task in enumerate(tasks):
@@ -189,10 +186,12 @@ def main():
 
         for mi, model_name in enumerate(models):
             print(f"\n  [{mi + 1}/{total_models}] {model_name.upper()}")
-            video_path = run_video(task, model_name)
+            video_path, elapsed_s = run_video(task, model_name)
             if video_path:
                 print(f"    Saved: {video_path}")
                 summary["ok"] += 1
+                if elapsed_s is not None:
+                    timing[model_name].append(elapsed_s)
             else:
                 summary["fail"] += 1
 
@@ -203,6 +202,18 @@ def main():
     print(f"  Videos:  {summary['ok']} ok, {summary['fail']} failed")
     print(f"  Time:    {elapsed:.0f}s")
     print(f"  Output:  {OUTPUT_DIR}")
+
+    # 按模型统计运行时间
+    if any(timing[m] for m in timing):
+        print(f"\n  {'Model':<15} {'Count':>5} {'Min(s)':>8} {'Max(s)':>8} {'Avg(s)':>8}")
+        print(f"  {'-'*15} {'-'*5} {'-'*8} {'-'*8} {'-'*8}")
+        for m in models:
+            times = timing[m]
+            if times:
+                print(f"  {m:<15} {len(times):>5} {min(times):>8.1f} {max(times):>8.1f} {sum(times)/len(times):>8.1f}")
+            else:
+                print(f"  {m:<15} {'0':>5} {'N/A':>8} {'N/A':>8} {'N/A':>8}")
+
     print("=" * 60)
 
 

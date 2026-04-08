@@ -87,15 +87,15 @@ PRODUCT_VIDEO_MODELS = {
         "id": MODEL_PIXVERSE_VIDEO,
         "name": "PixVerse V6",
         "image_key": "image_url",
-        "duration_mode": "none",          # 无 duration 参数
-        "default_duration": None,
+        "duration_mode": "integer",       # duration=int (1-15)
+        "default_duration": "5",
         "extra": {"resolution": "1080p"},
     },
     "wan27": {
         "id": MODEL_WAN27_VIDEO,
         "name": "Wan 2.7",
         "image_key": "image_url",
-        "duration_mode": "frames",        # num_frames + fps
+        "duration_mode": "integer",       # duration=int (2-15)
         "default_duration": "5",
         "extra": {"resolution": "720p"},
     },
@@ -119,7 +119,7 @@ IDM_VTON_DEFAULTS = {
 
 # ── CATVTon 默认参数 ──────────────────────────────────────────
 CAT_VTON_DEFAULTS = {
-    "image_size": "portrait_4_3",
+    "image_size": "square_hd",
     "num_inference_steps": 30,
     "guidance_scale": 2.5,
 }
