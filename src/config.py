@@ -33,6 +33,12 @@ MODEL_FASHN_TRYON = "fal-ai/fashn/tryon/v1.5"
 # 视频模型
 MODEL_KLING_VIDEO = "fal-ai/kling-video/v2.1/standard/image-to-video"
 MODEL_KLING_VIDEO_PRO = "fal-ai/kling-video/v2.1/pro/image-to-video"
+MODEL_KLING_VIDEO_V3 = "fal-ai/kling-video/v3/pro/image-to-video"
+MODEL_KLING_VIDEO_V25 = "fal-ai/kling-video/v2.5-turbo/pro/image-to-video"
+MODEL_SORA2_VIDEO = "fal-ai/sora-2/image-to-video"
+MODEL_VEO31_VIDEO = "fal-ai/veo3.1/image-to-video"
+MODEL_PIXVERSE_VIDEO = "fal-ai/pixverse/v6/image-to-video"
+MODEL_WAN27_VIDEO = "fal-ai/wan/v2.7/image-to-video"
 
 # ── 可用模型注册表 ────────────────────────────────────────────
 TRYON_MODELS = {
@@ -46,8 +52,62 @@ VIDEO_MODELS = {
     "pro": {"id": MODEL_KLING_VIDEO_PRO, "name": "Kling v2.1 Pro"},
 }
 
-ALL_TRYON_NAMES = list(TRYON_MODELS.keys())     # ["idm", "catvton", "fashn"]
-ALL_VIDEO_NAMES = list(VIDEO_MODELS.keys())      # ["standard", "pro"]
+# ── 商品图→视频 模型注册表（排除 Kling v2.1 Standard）───────────
+PRODUCT_VIDEO_MODELS = {
+    "kling3": {
+        "id": MODEL_KLING_VIDEO_V3,
+        "name": "Kling v3 Pro",
+        "image_key": "start_image_url",
+        "duration_mode": "fixed",        # duration="5"
+        "default_duration": "5",
+    },
+    "kling25": {
+        "id": MODEL_KLING_VIDEO_V25,
+        "name": "Kling v2.5 Turbo Pro",
+        "image_key": "image_url",
+        "duration_mode": "fixed",
+        "default_duration": "5",
+    },
+    "pro": {
+        "id": MODEL_KLING_VIDEO_PRO,
+        "name": "Kling v2.1 Pro",
+        "image_key": "image_url",
+        "duration_mode": "fixed",
+        "default_duration": "5",
+    },
+    "sora2": {
+        "id": MODEL_SORA2_VIDEO,
+        "name": "Sora 2",
+        "image_key": "image_url",
+        "duration_mode": "fixed",        # duration="4"/"8"/"12"/"16"/"20"
+        "default_duration": "4",
+    },
+    "veo31": {
+        "id": MODEL_VEO31_VIDEO,
+        "name": "Veo 3.1",
+        "image_key": "image_url",
+        "duration_mode": "fixed",        # duration="4"/"6"/"8"
+        "default_duration": "4",
+    },
+    "pixverse": {
+        "id": MODEL_PIXVERSE_VIDEO,
+        "name": "PixVerse V6",
+        "image_key": "image_url",
+        "duration_mode": "none",          # 无 duration 参数
+        "default_duration": None,
+    },
+    "wan27": {
+        "id": MODEL_WAN27_VIDEO,
+        "name": "Wan 2.7",
+        "image_key": "image_url",
+        "duration_mode": "frames",        # num_frames=81, frames_per_second=24 ≈ 3.4s
+        "default_duration": "5",
+    },
+}
+
+ALL_TRYON_NAMES = list(TRYON_MODELS.keys())                    # ["idm", "catvton", "fashn"]
+ALL_VIDEO_NAMES = list(VIDEO_MODELS.keys())                    # ["standard", "pro"]
+ALL_PRODUCT_VIDEO_NAMES = list(PRODUCT_VIDEO_MODELS.keys())    # 7 models
 
 # ── IDM-VTON 默认参数 ─────────────────────────────────────────
 IDM_VTON_DEFAULTS = {
