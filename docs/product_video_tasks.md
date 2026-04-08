@@ -20,7 +20,7 @@
 | task_id | product_image | prompt | duration |
 |---------|---------------|--------|----------|
 | 1 | images/product/1.jpg | 一件白色高腰百褶短裙在T台上展示，镜头缓慢环绕拍摄，展现裙摆细节和面料质感，专业摄影灯光 | 5 |
-| 2 | images/product/5.jpg | An olive green wrap blouse displayed on a fashion runway, camera slowly panning to showcase the fabric drape and tie-waist detail, warm studio lighting | 5 |
+| 2 | images/product/5.jpg | 一件橄榄绿系腰裹身衬衫在时装秀场展示，镜头缓缓平移展现面料垂感和系带腰部细节，温暖的摄影棚灯光 | 5 |
 
 ---
 

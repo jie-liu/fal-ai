@@ -18,8 +18,8 @@
 
 | task_id | product_image | model_image | garment_description | cloth_type | category |
 |---------|---------------|-------------|---------------------|-----------|----------|
-| 1 | images/product/1.jpg | images/studio/front_1.jpg | a white high-waisted pleated mini skirt | lower | bottoms |
-| 2 | images/product/5.jpg | images/studio/front_2.jpg | an olive green short-sleeve collared wrap blouse with tie waist | upper | tops |
+| 1 | images/product/1.jpg | images/studio/front_1.jpg | 白色高腰百褶迷你短裙 | lower | bottoms |
+| 2 | images/product/5.jpg | images/studio/front_2.jpg | 橄榄绿短袖翻领系腰裹身衬衫 | upper | tops |
 
 ---
 
@@ -30,7 +30,7 @@
 | `task_id` | Yes | 任务编号，用于命名输出文件和指定单行运行 |
 | `product_image` | Yes | 商品图路径（相对于项目根目录） |
 | `model_image` | Yes | 模特图路径（相对于项目根目录） |
-| `garment_description` | Yes | 商品英文描述，用于 IDM-VTON（越准确效果越好） |
+| `garment_description` | Yes | 商品描述（中英文均可），用于 IDM-VTON（越准确效果越好） |
 | `cloth_type` | Yes | 服装类型，用于 CATVTon：`upper` / `lower` / `overall` / `inner` / `outer` |
 | `category` | Yes | 服装分类，用于 FASHN：`tops` / `bottoms` / `one-pieces` / `auto` |
 

@@ -63,7 +63,7 @@ Generate try-on images from product photos + model photos.
 ## Tasks
 | task_id | product_image | model_image | garment_description | cloth_type | category |
 |---------|---------------|-------------|---------------------|-----------|----------|
-| 1 | images/product/1.jpg | images/studio/front_1.jpg | a white pleated skirt | lower | bottoms |
+| 1 | images/product/1.jpg | images/studio/front_1.jpg | 白色高腰百褶迷你短裙 | lower | bottoms |
 ```
 
 **Usage**:
