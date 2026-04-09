@@ -10,39 +10,16 @@ Validate fal.ai's AI-powered virtual try-on APIs for SHEIN product imagery. Two 
 
 ## Table of Contents
 
-- [Available Models](#available-models)
 - [Quick Start](#quick-start)
-- [Application 1: Virtual Try-On](#application-1-virtual-try-on-run_tryonpy)
-- [Application 2: Product Video](#application-2-product-video-run_product_videopy)
-- [Legacy Scripts](#legacy-scripts)
-- [Architecture](#architecture)
+- [Available Models](#available-models)
+- [Applications](#applications)
 - [Project Structure](#project-structure)
-- [Tech Stack](#tech-stack)
 - [Benchmarks](#benchmarks)
 - [References](#references)
 
-## Available Models
-
-### Try-On Models (Image Generation)
-
-| Short Name | Model ID | Description | Key Input | Output | Cost |
-|-----------|----------|-------------|-----------|--------|------|
-| `idm` | `fal-ai/idm-vton` | IDM-VTON — classic virtual try-on | `description` (garment text) | 1024×1024 JPG + mask | ~$0/call |
-| `catvton` | `fal-ai/cat-vton` | CATVTon — cloth-type aware try-on | `cloth_type` (upper/lower/overall) | portrait 4:3 JPG | ~$0/call |
-| `fashn` | `fal-ai/fashn/tryon/v1.5` | FASHN v1.5 — high-precision try-on | `category` (tops/bottoms/one-pieces) | 576×864 PNG | $0.075/call |
-
-### Product Video Models (Image → Video)
-
-| Short Name | Model ID | Description | Max Resolution | Duration | Cost |
-|-----------|----------|-------------|---------------|----------|------|
-| `kling3` | `fal-ai/kling-video/v3/pro/image-to-video` | Kling v3 Pro — latest, supports audio | 4K | 5/10s | $0.112/s |
-| `kling25` | `fal-ai/kling-video/v2.5-turbo/pro/image-to-video` | Kling v2.5 Turbo Pro — high fluidity | 4K | 5/10s | $0.07/s |
-| `sora2` | `fal-ai/sora-2/image-to-video` | Sora 2 (OpenAI) — longest duration | 720p | 4/8/12/16/20s | $0.10/s |
-| `veo31` | `fal-ai/veo3.1/image-to-video` | Veo 3.1 (Google) — highest quality | 4K | 4/6/8s | $0.20/s |
-| `pixverse` | `fal-ai/pixverse/v6/image-to-video` | PixVerse V6 — budget-friendly | 1080p | 1-15s | $0.025-$0.115/s |
-| `wan27` | `fal-ai/wan/v2.7/image-to-video` | Wan 2.7 (Alibaba) — flexible duration | 720p | 2-15s | $0.10/s |
-
 ## Quick Start
+
+**Requirements**: Python 3.10+, `fal-client`, `Pillow`, `requests`, `python-dotenv` (see `requirements.txt`)
 
 ```bash
 # 1. Install dependencies
@@ -58,7 +35,56 @@ python src/run_tryon.py
 python src/run_product_video.py
 ```
 
-## Application 1: Virtual Try-On (`run_tryon.py`)
+<details>
+<summary><strong>Legacy Scripts</strong> (early-stage demos, kept for reference)</summary>
+
+**`demo.py`** — Quick multi-model demo
+
+```bash
+python src/demo.py [--models idm,catvton,fashn] [--video-model standard|pro] [--no-video]
+```
+
+**`run_video_tasks.py`** — Try-on + video pipeline
+
+```bash
+python src/run_video_tasks.py [--task ID] [--models idm,catvton,fashn] [--video-model standard|pro] [--video-only]
+```
+
+**`main.py`** — Core CLI
+
+```bash
+python src/main.py single --model front_1.jpg --product 1.jpg [--strategy idm|catvton|fashn]
+python src/main.py batch [--strategy idm|catvton|fashn]
+python src/main.py video --image output/front_1_x_1.jpg [--video-model standard|pro]
+python src/main.py full [--strategy idm|catvton|fashn] [--video-model standard|pro]
+```
+
+</details>
+
+## Available Models
+
+### Try-On Models — product image + model image → try-on image
+
+| Short Name | Model ID | Description | Key Input | Output | Cost |
+|-----------|----------|-------------|-----------|--------|------|
+| `idm` | `fal-ai/idm-vton` | IDM-VTON — classic virtual try-on | `description` (garment text) | 1024×1024 JPG + mask | ~$0/call |
+| `catvton` | `fal-ai/cat-vton` | CATVTon — cloth-type aware try-on | `cloth_type` (upper/lower/overall) | portrait 4:3 JPG | ~$0/call |
+| `fashn` | `fal-ai/fashn/tryon/v1.5` | FASHN v1.5 — high-precision try-on | `category` (tops/bottoms/one-pieces) | 576×864 PNG | $0.075/call |
+
+### Product Video Models — product image + text prompt → video
+
+| Short Name | Model ID | Description | Max Resolution | Duration | Cost |
+|-----------|----------|-------------|---------------|----------|------|
+| `kling3` | `fal-ai/kling-video/v3/pro/image-to-video` | Kling v3 Pro — latest, supports audio | 4K | 5/10s | $0.112/s |
+| `kling25` | `fal-ai/kling-video/v2.5-turbo/pro/image-to-video` | Kling v2.5 Turbo Pro — high fluidity | 4K | 5/10s | $0.07/s |
+| `sora2` | `fal-ai/sora-2/image-to-video` | Sora 2 (OpenAI) — longest duration | 720p | 4/8/12/16/20s | $0.10/s |
+| `veo31` | `fal-ai/veo3.1/image-to-video` | Veo 3.1 (Google) — highest quality | 4K | 4/6/8s | $0.20/s |
+| `pixverse` | `fal-ai/pixverse/v6/image-to-video` | PixVerse V6 — budget-friendly | 1080p | 1-15s | $0.025-$0.115/s |
+| `wan27` | `fal-ai/wan/v2.7/image-to-video` | Wan 2.7 (Alibaba) — flexible duration | 720p | 2-15s | $0.10/s |
+
+## Applications
+
+### Virtual Try-On (`run_tryon.py`)
 
 Generate try-on images from product photos + model photos.
 
@@ -86,7 +112,7 @@ python src/run_tryon.py --task 1             # specific task
 
 **Output**: `output/tryon_task{id}_{model}.jpg`
 
-## Application 2: Product Video (`run_product_video.py`)
+### Product Video (`run_product_video.py`)
 
 Generate videos from product photos + text descriptions. Supports Chinese and English prompts.
 
@@ -114,30 +140,7 @@ python src/run_product_video.py --task 1              # specific task
 
 **Output**: `output/pvideo_task{id}_{model}.mp4`
 
-## Legacy Scripts
-
-### `demo.py` — Quick Multi-Model Demo
-
-```bash
-python src/demo.py [--models idm,catvton,fashn] [--video-model standard|pro] [--no-video]
-```
-
-### `run_video_tasks.py` — Try-On + Video Pipeline
-
-```bash
-python src/run_video_tasks.py [--task ID] [--models idm,catvton,fashn] [--video-model standard|pro] [--video-only]
-```
-
-### `main.py` — Core CLI
-
-```bash
-python src/main.py single --model front_1.jpg --product 1.jpg [--strategy idm|catvton|fashn]
-python src/main.py batch [--strategy idm|catvton|fashn]
-python src/main.py video --image output/front_1_x_1.jpg [--video-model standard|pro]
-python src/main.py full [--strategy idm|catvton|fashn] [--video-model standard|pro]
-```
-
-## Architecture
+## Project Structure
 
 ```
 docs/tryon_tasks.md ──parse──→ run_tryon.py
@@ -147,16 +150,9 @@ docs/product_video_tasks.md ──parse──→ run_product_video.py
                                         └─→ kling3 / kling25 / sora2
                                              / veo31 / pixverse / wan27  → pvideo_taskN_*.mp4
 
-docs/image_catalog.md ──parse──→ config.py
-                                   ├─→ PRODUCT_DESCRIPTIONS   (idm)
-                                   ├─→ PRODUCT_CLOTH_TYPES    (catvton)
-                                   └─→ PRODUCT_CATEGORIES     (fashn)
-
 config.py  ──registry──→ TRYON_MODELS          {"idm", "catvton", "fashn"}
                           PRODUCT_VIDEO_MODELS  {"kling3", "kling25", "sora2", "veo31", "pixverse", "wan27"}
 ```
-
-## Project Structure
 
 ```
 fal-ai/
@@ -176,8 +172,6 @@ fal-ai/
 ├── docs/
 │   ├── tryon_tasks.md          # Try-on task template (App 1 input)
 │   ├── product_video_tasks.md  # Product video task template (App 2 input)
-│   ├── image_catalog.md        # Image metadata (descriptions)
-│   ├── video_tasks.md          # Legacy video task template
 │   ├── resources.md            # Reference links
 │   └── dcp_requirement.md      # DCP requirement doc
 ├── images/
@@ -187,14 +181,6 @@ fal-ai/
 ├── requirements.txt
 └── .env                        # FAL_KEY (git-ignored)
 ```
-
-## Tech Stack
-
-- Python 3.10+
-- `fal-client` — fal.ai inference SDK
-- `Pillow` — image validation
-- `requests` — HTTP downloads
-- `python-dotenv` — `.env` loading
 
 ## Benchmarks
 
