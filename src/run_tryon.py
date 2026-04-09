@@ -19,7 +19,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 
 from api.fal_client import ensure_auth
-from api.virtual_tryon import tryon_with_catvton, tryon_with_fashn, tryon_with_idm
+from api.virtual_tryon import tryon_with_catvton, tryon_with_fashn, tryon_with_idm, tryon_with_imageapps
 from config import ALL_TRYON_NAMES, OUTPUT_DIR, ROOT_DIR
 from utils.image_utils import download_image
 
@@ -92,6 +92,8 @@ def run_tryon(task: dict, model_name: str) -> Path | None:
             r = tryon_with_catvton(human, garment, cloth_type=task.get("cloth_type", "upper"))
         elif model_name == "fashn":
             r = tryon_with_fashn(human, garment, category=task.get("category", "auto"))
+        elif model_name == "imageapps":
+            r = tryon_with_imageapps(human, garment)
         else:
             return None
 

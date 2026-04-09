@@ -29,6 +29,7 @@ OUTPUT_DIR = ROOT_DIR / "output"
 MODEL_IDM_VTON = "fal-ai/idm-vton"
 MODEL_CAT_VTON = "fal-ai/cat-vton"
 MODEL_FASHN_TRYON = "fal-ai/fashn/tryon/v1.5"
+MODEL_IMAGEAPPS_TRYON = "fal-ai/image-apps-v2/virtual-try-on"
 
 # 视频模型（Legacy — 仅供 demo.py / main.py / run_video_tasks.py 使用）
 MODEL_KLING_VIDEO = "fal-ai/kling-video/v2.1/standard/image-to-video"
@@ -37,7 +38,7 @@ MODEL_KLING_VIDEO_PRO = "fal-ai/kling-video/v2.1/pro/image-to-video"
 # 视频模型（当前使用）
 MODEL_KLING_VIDEO_V3 = "fal-ai/kling-video/v3/pro/image-to-video"
 MODEL_KLING_VIDEO_V25 = "fal-ai/kling-video/v2.5-turbo/pro/image-to-video"
-MODEL_SORA2_VIDEO = "fal-ai/sora-2/image-to-video"
+MODEL_SORA2_VIDEO = "fal-ai/sora-2/image-to-video/pro"
 MODEL_VEO31_VIDEO = "fal-ai/veo3.1/image-to-video"
 MODEL_PIXVERSE_VIDEO = "fal-ai/pixverse/v6/image-to-video"
 MODEL_WAN27_VIDEO = "fal-ai/wan/v2.7/image-to-video"
@@ -47,13 +48,14 @@ TRYON_MODELS = {
     "idm": {"id": MODEL_IDM_VTON, "name": "IDM-VTON", "input": "description"},
     "catvton": {"id": MODEL_CAT_VTON, "name": "CATVTon", "input": "cloth_type"},
     "fashn": {"id": MODEL_FASHN_TRYON, "name": "FASHN v1.5", "input": "category"},
+    "imageapps": {"id": MODEL_IMAGEAPPS_TRYON, "name": "Image Apps V2", "input": "none"},
 }
 
 # ── 商品图→视频 模型注册表 ──────────────────────────────────────
 PRODUCT_VIDEO_MODELS = {
     "kling3": {
         "id": MODEL_KLING_VIDEO_V3,
-        "name": "Kling v3 Pro",
+        "name": "Kling Video 3.0 Pro",
         "image_key": "start_image_url",
         "duration_mode": "fixed",        # duration="5"/"10"
         "default_duration": "10",
@@ -61,7 +63,7 @@ PRODUCT_VIDEO_MODELS = {
     },
     "kling25": {
         "id": MODEL_KLING_VIDEO_V25,
-        "name": "Kling v2.5 Turbo Pro",
+        "name": "Kling Video 2.5 Turbo Pro",
         "image_key": "image_url",
         "duration_mode": "fixed",        # duration="5"/"10"
         "default_duration": "10",
@@ -73,7 +75,7 @@ PRODUCT_VIDEO_MODELS = {
         "image_key": "image_url",
         "duration_mode": "sora",         # duration=int (4/8/12/16/20)
         "default_duration": "8",
-        "extra": {"resolution": "720p", "aspect_ratio": "16:9"},
+        "extra": {"resolution": "true_1080p", "aspect_ratio": "16:9"},
     },
     "veo31": {
         "id": MODEL_VEO31_VIDEO,
@@ -81,7 +83,7 @@ PRODUCT_VIDEO_MODELS = {
         "image_key": "image_url",
         "duration_mode": "veo",          # duration="4s"/"6s"/"8s"
         "default_duration": "8",
-        "extra": {"resolution": "1080p"},
+        "extra": {"resolution": "4k"},
     },
     "pixverse": {
         "id": MODEL_PIXVERSE_VIDEO,
@@ -97,7 +99,7 @@ PRODUCT_VIDEO_MODELS = {
         "image_key": "image_url",
         "duration_mode": "integer",       # duration=int (2-15)
         "default_duration": "5",
-        "extra": {"resolution": "720p"},
+        "extra": {"resolution": "1080p"},
     },
 }
 

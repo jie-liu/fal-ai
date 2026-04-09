@@ -28,6 +28,7 @@ from config import (
     MODEL_CAT_VTON,
     MODEL_FASHN_TRYON,
     MODEL_IDM_VTON,
+    MODEL_IMAGEAPPS_TRYON,
     OUTPUT_DIR,
     PRODUCT_CLOTH_TYPES,
     PRODUCT_DESCRIPTIONS,
@@ -155,6 +156,40 @@ def tryon_with_fashn(
     local_path = None
     if isinstance(human_image, Path) and isinstance(garment_image, Path):
         out_name = f"{human_image.stem}_x_{garment_image.stem}_fashn.jpg"
+        OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+        local_path = download_image(image_url, OUTPUT_DIR / out_name)
+
+    return TryOnResult(image_url=image_url, mask_url=None, local_path=local_path)
+
+
+def tryon_with_imageapps(
+    human_image: str | Path,
+    garment_image: str | Path,
+    **kwargs,
+) -> TryOnResult:
+    """使用 Image Apps V2 进行虚拟试穿（4K 输出）。"""
+    human_url = _ensure_url(human_image)
+    garment_url = _ensure_url(garment_image)
+
+    arguments = {
+        "person_image_url": human_url,
+        "clothing_image_url": garment_url,
+        "preserve_pose": True,
+        "aspect_ratio": {"ratio": "3:4"},
+        **kwargs,
+    }
+
+    print(f"  Calling Image Apps V2...")
+    start = time.time()
+    result = fal_client.subscribe(MODEL_IMAGEAPPS_TRYON, arguments=arguments)
+    elapsed = time.time() - start
+    print(f"  Done in {elapsed:.1f}s")
+
+    image_url = result["images"][0]["url"]
+
+    local_path = None
+    if isinstance(human_image, Path) and isinstance(garment_image, Path):
+        out_name = f"{human_image.stem}_x_{garment_image.stem}_imageapps.jpg"
         OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
         local_path = download_image(image_url, OUTPUT_DIR / out_name)
 
