@@ -82,6 +82,7 @@ python src/main.py full [--strategy idm|catvton|fashn] [--video-model standard|p
 | `veo31` | `fal-ai/veo3.1/image-to-video` | Veo 3.1 — highest quality | 4K | 4/6/8s | $0.20/s for 720p/1080p, $0.40/s for 4k, audio additional $0.20/s |
 | `pixverse` | `fal-ai/pixverse/v6/image-to-video` | PixVerse V6 — budget-friendly | 1080p | 1-15s | $0.025-$0.115/s |
 | `wan27` | `fal-ai/wan/v2.7/image-to-video` | Wan 2.7 — flexible duration | 1080p | 2-15s | $0.10/s |
+| `seedance2` | `bytedance/seedance-2.0/image-to-video` | Seedance 2.0 (ByteDance) — native audio, camera control | 720p | 4-15s | $0.3024/s |
 
 ## Applications
 
@@ -136,7 +137,7 @@ python src/run_product_video.py --task 1              # specific task
 
 | Flag | Default | Description |
 |------|---------|-------------|
-| `--model` | all (6 models) | Comma-separated video models |
+| `--model` | all (7 models) | Comma-separated video models |
 | `--task` | all | Run only the specified task_id |
 
 **Output**: `output/pvideo_task{id}_{model}.mp4`
@@ -148,11 +149,11 @@ docs/tryon_tasks.md ──parse──→ run_tryon.py
                                  └─→ idm / catvton / fashn  → tryon_taskN_*.jpg
 
 docs/product_video_tasks.md ──parse──→ run_product_video.py
-                                        └─→ kling3 / kling25 / sora2
-                                             / veo31 / pixverse / wan27  → pvideo_taskN_*.mp4
+                                        └─→ kling3 / kling25 / sora2 / veo31
+                                             / pixverse / wan27 / seedance2  → pvideo_taskN_*.mp4
 
-config.py  ──registry──→ TRYON_MODELS          {"idm", "catvton", "fashn"}
-                          PRODUCT_VIDEO_MODELS  {"kling3", "kling25", "sora2", "veo31", "pixverse", "wan27"}
+config.py  ──registry──→ TRYON_MODELS          {"idm", "catvton", "fashn", "imageapps"}
+                          PRODUCT_VIDEO_MODELS  {"kling3", "kling25", "sora2", "veo31", "pixverse", "wan27", "seedance2"}
 ```
 
 ```
@@ -215,8 +216,7 @@ fal-ai/
 | Sora 2 Pro | 1080p | 16s | 727.0s | 2724.3s | 1111.0s (~18min 31s) | $8.00 |
 | Wan 2.7 | 720p | 15s | 475.2s | 1155.6s | 803.9s (~13min 24s) | $1.50 |
 | Wan 2.7 | 1080p | 15s | 1204.9s | 3884.0s | 2128.9s (~35min 29s) | $2.25 |
-
-
+| Seedance 2.0 | 720p | 15s | 148.3s | 216.8s | 182.5s (~3min 3s) | $4.54 |
 
 > Sora 2 720p 使用 standard 端点（$0.10/s）；1080p 使用 Pro 端点（$0.50/s）。
 > 测试时间：2026-04-08 / 2026-04-09，通过 fal.ai API 调用，网络环境可能影响实际耗时。

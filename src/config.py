@@ -42,6 +42,7 @@ MODEL_SORA2_VIDEO = "fal-ai/sora-2/image-to-video/pro"
 MODEL_VEO31_VIDEO = "fal-ai/veo3.1/image-to-video"
 MODEL_PIXVERSE_VIDEO = "fal-ai/pixverse/v6/image-to-video"
 MODEL_WAN27_VIDEO = "fal-ai/wan/v2.7/image-to-video"
+MODEL_SEEDANCE2_VIDEO = "bytedance/seedance-2.0/image-to-video"
 
 # ── 可用模型注册表 ────────────────────────────────────────────
 TRYON_MODELS = {
@@ -100,6 +101,14 @@ PRODUCT_VIDEO_MODELS = {
         "duration_mode": "integer",       # duration=int (2-15)
         "default_duration": "5",
         "extra": {"resolution": "1080p"},
+    },
+    "seedance2": {
+        "id": MODEL_SEEDANCE2_VIDEO,
+        "name": "Seedance 2.0",
+        "image_key": "image_url",
+        "duration_mode": "string_integer",  # duration=str "4"-"15"
+        "default_duration": "15",
+        "extra": {"resolution": "720p", "generate_audio": True},
     },
 }
 

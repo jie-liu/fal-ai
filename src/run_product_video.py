@@ -101,6 +101,9 @@ def _build_arguments(model_cfg: dict, image_url: str, prompt: str, duration: str
     elif mode == "integer":
         # PixVerse V6 (1-15) / Wan 2.7 (2-15): duration 为 int
         args["duration"] = max(1, min(15, dur))
+    elif mode == "string_integer":
+        # Seedance 2.0: duration 为 string "4"-"15"
+        args["duration"] = str(max(4, min(15, dur)))
 
     return args
 
