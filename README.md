@@ -78,10 +78,10 @@ python src/main.py full [--strategy idm|catvton|fashn] [--video-model standard|p
 |-----------|----------|-------------|---------------|----------|------|
 | `kling3` | `fal-ai/kling-video/v3/pro/image-to-video` | Kling Video 3.0 Pro — latest, supports audio | N/A (由输入图片决定) | 5/10s | $0.112/s ($0.168/s with audio) |
 | `kling25` | `fal-ai/kling-video/v2.5-turbo/pro/image-to-video` | Kling Video 2.5 Turbo Pro — high fluidity | N/A (由输入图片决定) | 5/10s | $0.07/s |
-| `sora2` | `fal-ai/sora-2/image-to-video/pro` | Sora 2 (OpenAI) — longest duration | 1080p | 4/8/12/16/20s | $0.30/s for 720p, $0.50/s for 1080p|
-| `veo31` | `fal-ai/veo3.1/image-to-video` | Veo 3.1 (Google) — highest quality | 4K | 4/6/8s | $0.20/s for 720p/1080p, $0.40/s for 4k, audio additional $0.20/s|
+| `sora2` | `fal-ai/sora-2/image-to-video/pro` | Sora 2 Pro — longest duration | 1080p | 4/8/12/16/20s | $0.30/s for 720p, $0.50/s for 1080p |
+| `veo31` | `fal-ai/veo3.1/image-to-video` | Veo 3.1 — highest quality | 4K | 4/6/8s | $0.20/s for 720p/1080p, $0.40/s for 4k, audio additional $0.20/s |
 | `pixverse` | `fal-ai/pixverse/v6/image-to-video` | PixVerse V6 — budget-friendly | 1080p | 1-15s | $0.025-$0.115/s |
-| `wan27` | `fal-ai/wan/v2.7/image-to-video` | Wan 2.7 (Alibaba) — flexible duration | 1080p | 2-15s | $0.10/s |
+| `wan27` | `fal-ai/wan/v2.7/image-to-video` | Wan 2.7 — flexible duration | 1080p | 2-15s | $0.10/s |
 
 ## Applications
 
@@ -214,7 +214,7 @@ fal-ai/
 | Sora 2 | 720p | 16s | 267.0s | 318.3s | 291.6s (~4min 52s) | $1.60 |
 | Sora 2 Pro | 1080p | 16s | 727.0s | 2724.3s | 1111.0s (~18min 31s) | $8.00 |
 | Wan 2.7 | 720p | 15s | 475.2s | 1155.6s | 803.9s (~13min 24s) | $1.50 |
-| Wan 2.7 | 1080p | 15s | 1204.9s | 3470.9s | 1878.2s (~31min 18s) | $2.25 |
+| Wan 2.7 | 1080p | 15s | 1204.9s | 3884.0s | 2128.9s (~35min 29s) | $2.25 |
 
 
 
